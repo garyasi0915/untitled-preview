@@ -1,6 +1,6 @@
 import {studies} from './studies.js';
 import {projects} from './projects.js';
-import {SwipeMotion} from './swipe-motion.mjs';
+import {SwipeMotion,tappedSleeve} from './swipe-motion.mjs';
 import {sleeve,copies,jackets,pinchAmount,finishPinch} from './rack.mjs';
 import {wrap,introState,clamp} from './scene-math.mjs';
 import {selectionState} from './selection-motion.mjs';
@@ -43,8 +43,8 @@ $('#motion-toggle').addEventListener('click',()=>{playing=!playing;updateToggle(
 function updateHint() {
  const hint = $('#gesture-hint');
  hint.textContent = stage.hidden ? 'Choose a project' : mobile.matches ?
-  (expanded?'Swipe to browse · Pinch to close · Tap to open':'Spread two fingers to browse covers') :
-  (expanded?'Scroll to browse · Click to open':'Click a spine to spread the covers');
+  (expanded?'Swipe to browse · Pinch to close · Tap to open':'Tap a spine to open · Spread to see covers') :
+  (expanded?'Scroll to browse · Click to open':'Click a spine to open · Scroll to browse');
 }
 mobile.addEventListener('change', updateHint);
 updateLabel();
@@ -107,6 +107,7 @@ stage.addEventListener('pointermove',e=>{
  if(drag){
   if(e.pointerId!==drag.id)return;
   if(Math.abs(e.clientX-drag.x)>4)drag.moved=true;
+  if(Math.abs(e.clientY-drag.y)>9)drag.vertical=true;
   if(drag.moved){
    position=motion.move(e.clientX,eventTime(e));focus=position;
    selected=wrap(Math.round(position),copies);
@@ -130,13 +131,11 @@ function release(e){
   motion.release(eventTime(e),reduced.matches,e.clientX);position=motion.index;focus=position;
  }else{
   stop();
-  if(!g.wasMoving&&eventTime(e)-g.t<320&&g.card!=null){
-   if(expanded)openProject(g.card%projects.length);
-   else if(e.pointerType!=='touch'){
-    focus=position+wrap(g.card-position+copies/2,copies)-copies/2;
-    selected=g.card;
-    setView(true);
-   }
+  const sleeveIndex=tappedSleeve(g,e.clientY,eventTime(e));
+  if(sleeveIndex!=null){
+   // The same project repeats on the shelf. Animate the exact copy hit at press time.
+   selected=sleeveIndex;
+   openProject(activeProject());
   }
  }
  if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);

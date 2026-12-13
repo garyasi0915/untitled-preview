@@ -40,3 +40,11 @@ export class SwipeMotion {
     return this.index;
   }
 }
+
+// A second finger cancels the pending press before release. A brake, hold or
+// swipe must not turn into an open when the pointer comes up on a spine.
+export function tappedSleeve(press, y, time) {
+  if (!press || press.card == null || press.wasMoving || press.moved || press.vertical) return null;
+  if (Math.abs(y-press.y)>9 || time-press.t>=320) return null;
+  return press.card;
+}

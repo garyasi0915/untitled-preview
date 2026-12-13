@@ -2,4 +2,4 @@
 
 Independent Design Practice · Interactive vinyl portfolio preview
 
-Spread two fingers on the record shelf or click a spine to open the covers. Swipe or scroll to browse, then select a cover to explore the project.
+Tap or click a spine to open the project directly. Spread two fingers or select Covers to fan out the shelf. Swipe or scroll to browse the collection.
