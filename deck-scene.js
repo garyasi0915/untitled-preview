@@ -109,12 +109,14 @@ export async function createDeckScene(host,projects){
  const bounds=new THREE.Box3(),hit=new THREE.Vector3();
  const dimensions=new THREE.Vector3(thickness,1,1);
  let folded=true;
- function pick(x,y){
+ function pick(x,y,touchShelf=false){
   if(lost)return null;
   const rect=host.getBoundingClientRect();
-  pointer.set((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2);
+  pointer.set((x-rect.left)/rect.width*2-1,y==null?0:1-(y-rect.top)/rect.height*2);
   raycaster.setFromCamera(pointer,camera);
   if(folded){
+   // Bridge the hairline gaps between adjacent spines on touch screens.
+   dimensions.x=touchShelf?Math.max(thickness,view.pitch):thickness;
    let closest=Infinity,index=null;
    for(const card of cards){
     if(!card.visible)continue;

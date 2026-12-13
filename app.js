@@ -43,13 +43,13 @@ $('#motion-toggle').addEventListener('click',()=>{playing=!playing;updateToggle(
 function updateHint() {
  const hint = $('#gesture-hint');
  hint.textContent = stage.hidden ? 'Choose a project' : mobile.matches ?
-  (expanded?'Swipe to browse · Pinch to close · Tap to open':'Tap a spine to open · Spread to see covers') :
+  (expanded?'Swipe to browse · Pinch to close · Tap to open':'Slide to select · Tap to open · Spread for covers') :
   (expanded?'Scroll to browse · Click to open':'Click a spine to open · Scroll to browse');
 }
 mobile.addEventListener('change', updateHint);
 updateLabel();
 function fallback(){scene=null;stage.hidden=true;$('.rack-switch').hidden=true;updateHint();$('#fallback').hidden=false;$('#fallback').replaceChildren();projects.forEach((p,i)=>{const b=document.createElement('button');const img=new Image();img.src=p.image;img.alt=p.title;const text=document.createElement('span');text.textContent=p.title;b.append(img,text);b.addEventListener('click',()=>openProject(i));$('#fallback').append(b);});}
-import('./deck-scene.js?v=c9b627d006').then(async m=>{scene=await m.createDeckScene(stage,projects);stage.dataset.renderer='threejs';}).catch(fallback);
+import('./deck-scene.js?v=d800de11b1').then(async m=>{scene=await m.createDeckScene(stage,projects);stage.dataset.renderer='threejs';}).catch(fallback);
 stage.addEventListener('scene-unavailable',fallback);
 let expanded=false,openness=0,pinch=null;
 const touches=new Map();
@@ -86,17 +86,22 @@ stage.addEventListener('pointerdown',e=>{
   touches.set(e.pointerId,point(e));
   stage.setPointerCapture(e.pointerId);
   if(touches.size===2){
-   stop();drag=null;pinch={distance:separation(),start:openness};return;
+   stop();hovered=null;drag=null;pinch={distance:separation(),start:openness};return;
   }
  }
  if(!e.isPrimary)return;
  finishIntro();
- const card=scene?.pick(e.clientX,e.clientY),wasMoving=motion.active&&Math.abs(motion.velocity)>.15;
- stop();hovered=e.pointerType==='mouse'?card:null;
- drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:eventTime(e),moved:false,card,wasMoving};
- motion.start(position,e.clientX,eventTime(e),scene?.pixelsPerCard(expanded)||52);
+ const touchShelf=e.pointerType==='touch'&&!expanded;
+ const card=scene?.pick(e.clientX,e.clientY,touchShelf),wasMoving=motion.active&&Math.abs(motion.velocity)>.15;
+ // A finger on a closed spine browses the stationary row. Starting in the
+ // space above or below the row still drags the shelf with momentum.
+ const scrub=touchShelf&&card!=null;
+ stop();
+ hovered=(scrub||e.pointerType==='mouse')?card:null;
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:eventTime(e),moved:false,card,wasMoving,scrub};
+ if(!scrub)motion.start(position,e.clientX,eventTime(e),scene?.pixelsPerCard(expanded)||52);
  stage.setPointerCapture(e.pointerId);
- if(card!=null&&(expanded||e.pointerType!=='touch'))selected=card;
+ if(card!=null)selected=card;
 });
 stage.addEventListener('pointermove',e=>{
  if(modal)return;
@@ -109,6 +114,15 @@ stage.addEventListener('pointermove',e=>{
   if(e.pointerId!==drag.id)return;
   if(Math.abs(e.clientX-drag.x)>4)drag.moved=true;
   if(Math.abs(e.clientY-drag.y)>9)drag.vertical=true;
+  if(drag.scrub){
+   if(drag.moved){
+    // Sample along the middle so drifting vertically near a curved edge
+    // cannot drop the selection while moving between narrow spines.
+    const next=scene?.pick(e.clientX,undefined,true);
+    if(next!=null)selected=hovered=next;
+   }
+   return;
+  }
   if(drag.moved){
    hovered=null;
    position=motion.move(e.clientX,eventTime(e));focus=position;
@@ -129,7 +143,7 @@ function release(e){
  drag=null;hovered=null;
  if(Math.abs(e.clientX-g.x)>4)g.moved=true;
  if(e.type!=='pointerup')stop();
- else if(g.moved){
+ else if(g.moved&&!g.scrub){
   motion.release(eventTime(e),reduced.matches,e.clientX);position=motion.index;focus=position;
  }else{
   stop();
@@ -146,7 +160,10 @@ stage.addEventListener('pointerup',release);
 stage.addEventListener('pointercancel',release);
 stage.addEventListener('lostpointercapture',release);
 stage.addEventListener('pointerleave',()=>{hovered=null;});
-window.addEventListener('blur',()=>{hovered=null;});
+window.addEventListener('blur',()=>{
+ hovered=null;
+ if(drag||pinch){stop();drag=null;pinch=null;touches.clear();}
+});
 stage.addEventListener('contextmenu',e=>e.preventDefault());
 stage.addEventListener('wheel',e=>{
  if(modal||drag||pinch)return;
