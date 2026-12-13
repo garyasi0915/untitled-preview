@@ -35,3 +35,9 @@ export function pinchAmount(start, delta, width) {
 export function finishPinch(start, amount) {
  return Math.abs(amount-start)>.15 ? amount>start : amount>=.5;
 }
+
+// The folded rack has no active lift until a specific physical spine is hovered.
+// In Covers mode the selection also responds to scrolling, touch and keys.
+export function liftTarget(index, hovered, selected, openness) {
+ return (index===hovered ? 1-openness : 0)+(index===selected ? openness : 0);
+}

@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {deckDistance,introState,smooth} from './scene-math.mjs';
 import {selectionState} from './selection-motion.mjs';
-import {eye,thickness,copies,layout,rackPose,sleeve,jackets} from './rack.mjs';
+import {eye,thickness,copies,layout,rackPose,sleeve,jackets,liftTarget} from './rack.mjs?v=0ed533e271';
 
 function edgeTexture(p,index){
  const canvas=document.createElement('canvas');
@@ -104,11 +104,28 @@ export async function createDeckScene(host,projects){
  }
  new ResizeObserver(resize).observe(host);resize();
  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+ // Keep the full resting hit area when a spine lifts away from the cursor.
+ const restingY=-.023;
+ const bounds=new THREE.Box3(),hit=new THREE.Vector3();
+ const dimensions=new THREE.Vector3(thickness,1,1);
+ let folded=true;
  function pick(x,y){
   if(lost)return null;
   const rect=host.getBoundingClientRect();
   pointer.set((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2);
   raycaster.setFromCamera(pointer,camera);
+  if(folded){
+   let closest=Infinity,index=null;
+   for(const card of cards){
+    if(!card.visible)continue;
+    bounds.setFromCenterAndSize(card.position,dimensions);
+    bounds.min.y=restingY-.5;
+    if(!raycaster.ray.intersectBox(bounds,hit))continue;
+    const distance=hit.distanceToSquared(camera.position);
+    if(distance<closest){closest=distance;index=card.userData.index;}
+   }
+   return index;
+  }
   return raycaster.intersectObjects(cards,false).find(hit=>hit.object.visible)?.object.userData.index??null;
  }
  function beginPresentation(index){
@@ -119,12 +136,13 @@ export async function createDeckScene(host,projects){
  }
  function endPresentation(){extraction=null;}
  const dest=new THREE.Vector3();
- function draw({position,selected,age,elapsed,dt,reduced,presentation,openness}){
+ function draw({position,selected,hovered,age,elapsed,dt,reduced,presentation,openness}){
   if(lost||!w||!h)return;
   const intro=introState(reduced?6:age,reduced?0:elapsed);
   camera.zoom=intro.zoom/1.065;camera.updateProjectionMatrix();
   const pose=presentation&&extraction?selectionState(presentation.progress):null;
   const open=openness;
+  folded=open===0;
   let scale=1;
   if(pose){
    const rect=presentation.bounds;
@@ -140,21 +158,26 @@ export async function createDeckScene(host,projects){
    const distance=Math.abs(x)/(view.span*.5);
    card.visible=extracting||distance<1.5;
    if(!card.visible){card.userData.lift=0;continue;}
-   const target=index===selected?intro.lift*open:0;
-   card.userData.lift+=(target-card.userData.lift)*(reduced?1:1-Math.exp(-dt*12));
+   const target=intro.lift*liftTarget(index,hovered,selected,open);
+   const response=folded?20:12;
+   card.userData.lift+=(target-card.userData.lift)*(reduced?1:1-Math.exp(-dt*response));
+   if(Math.abs(target-card.userData.lift)<.001)card.userData.lift=target;
    const lift=card.userData.lift;
    const angle=yaw;
    card.rotation.y=angle;
-   card.position.set(x-.5*Math.sin(angle),-.023+lift*(.032+.028*open),z-.5*Math.cos(angle)+.055*lift);
+   card.position.set(x-.5*Math.sin(angle),restingY+lift*(.105-.045*open),z-.5*Math.cos(angle)+.055*lift*open);
    card.scale.setScalar(1);
    const u=card.material.uniforms;
    u.energy.value=intro.light;
    u.glint.value=Math.exp(-Math.pow((x-intro.beam*.35)/.85,2))+.52*lift;
    u.emphasis.value=lift;
    u.turn.value=0;
-   u.shade.value=1-.89*smooth(.52,1.48,distance);
+   u.shade.value=1-.89*smooth(.52,1.48,distance)*(1-.65*lift*(1-open));
    if(extracting){
     card.position.lerpVectors(extraction.origin,dest,pose.travel);
+    if(folded && !presentation.target){
+     card.position.y+=(restingY-extraction.origin.y)*(1-pose.travel);
+    }
     card.position.z+=.32*Math.sin(Math.PI*pose.travel);
     card.rotation.y=THREE.MathUtils.lerp(extraction.yaw,extraction.sign*Math.PI/2,pose.turn);
     card.scale.setScalar(1+(scale-1)*pose.travel);

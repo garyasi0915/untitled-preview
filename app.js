@@ -1,7 +1,7 @@
 import {studies} from './studies.js';
 import {projects} from './projects.js';
 import {SwipeMotion,tappedSleeve} from './swipe-motion.mjs?v=346596fa86';
-import {sleeve,copies,jackets,pinchAmount,finishPinch} from './rack.mjs';
+import {sleeve,copies,jackets,pinchAmount,finishPinch} from './rack.mjs?v=0ed533e271';
 import {wrap,introState,clamp} from './scene-math.mjs';
 import {selectionState} from './selection-motion.mjs';
 const $=s=>document.querySelector(s),stage=$('#stage'),gallery=$('#gallery');
@@ -49,7 +49,7 @@ function updateHint() {
 mobile.addEventListener('change', updateHint);
 updateLabel();
 function fallback(){scene=null;stage.hidden=true;$('.rack-switch').hidden=true;updateHint();$('#fallback').hidden=false;$('#fallback').replaceChildren();projects.forEach((p,i)=>{const b=document.createElement('button');const img=new Image();img.src=p.image;img.alt=p.title;const text=document.createElement('span');text.textContent=p.title;b.append(img,text);b.addEventListener('click',()=>openProject(i));$('#fallback').append(b);});}
-import('./deck-scene.js').then(async m=>{scene=await m.createDeckScene(stage,projects);stage.dataset.renderer='threejs';}).catch(fallback);
+import('./deck-scene.js?v=c9b627d006').then(async m=>{scene=await m.createDeckScene(stage,projects);stage.dataset.renderer='threejs';}).catch(fallback);
 stage.addEventListener('scene-unavailable',fallback);
 let expanded=false,openness=0,pinch=null;
 const touches=new Map();
@@ -63,6 +63,7 @@ function startIntro(){
 }
 startIntro();
 function setView(value){
+ hovered=null;
  expanded=value;
  $('#covers').setAttribute('aria-pressed',String(value));
  $('#spines').setAttribute('aria-pressed',String(!value));
@@ -91,7 +92,7 @@ stage.addEventListener('pointerdown',e=>{
  if(!e.isPrimary)return;
  finishIntro();
  const card=scene?.pick(e.clientX,e.clientY),wasMoving=motion.active&&Math.abs(motion.velocity)>.15;
- stop();hovered=null;
+ stop();hovered=e.pointerType==='mouse'?card:null;
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:eventTime(e),moved:false,card,wasMoving};
  motion.start(position,e.clientX,eventTime(e),scene?.pixelsPerCard(expanded)||52);
  stage.setPointerCapture(e.pointerId);
@@ -109,10 +110,11 @@ stage.addEventListener('pointermove',e=>{
   if(Math.abs(e.clientX-drag.x)>4)drag.moved=true;
   if(Math.abs(e.clientY-drag.y)>9)drag.vertical=true;
   if(drag.moved){
+   hovered=null;
    position=motion.move(e.clientX,eventTime(e));focus=position;
    selected=wrap(Math.round(position),copies);
   }
- }else if(e.pointerType!=='touch'&&!mobile.matches&&!motion.active&&Math.abs(position-focus)<.03){
+ }else if(e.pointerType!=='touch'&&!motion.active&&Math.abs(position-focus)<.03){
   hovered=scene?.pick(e.clientX,e.clientY);
   if(hovered!=null)selected=hovered;
  }
@@ -124,7 +126,7 @@ function release(e){
  }
  if(!drag||e.pointerId!==drag.id)return;
  const g=drag;
- drag=null;
+ drag=null;hovered=null;
  if(Math.abs(e.clientX-g.x)>4)g.moved=true;
  if(e.type!=='pointerup')stop();
  else if(g.moved){
@@ -143,7 +145,8 @@ function release(e){
 stage.addEventListener('pointerup',release);
 stage.addEventListener('pointercancel',release);
 stage.addEventListener('lostpointercapture',release);
-stage.addEventListener('pointerleave',()=>{if(!drag)hovered=null;});
+stage.addEventListener('pointerleave',()=>{hovered=null;});
+window.addEventListener('blur',()=>{hovered=null;});
 stage.addEventListener('contextmenu',e=>e.preventDefault());
 stage.addEventListener('wheel',e=>{
  if(modal||drag||pinch)return;
@@ -172,7 +175,7 @@ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if (presentation && reader.dataset.phase !== 'open') updatePresentation(dt);
   const age = reduced.matches ? 6 : elapsed - introStart;
   if (!opening.hidden) renderIntro(age);
-  if ((!modal && age >= 2.75) || (presentation && reader.dataset.phase !== 'open')) scene?.draw({position,selected,age,elapsed,dt,openness,reduced:reduced.matches,presentation});
+  if ((!modal && age >= 2.75) || (presentation && reader.dataset.phase !== 'open')) scene?.draw({position,selected,hovered,age,elapsed,dt,openness,reduced:reduced.matches,presentation});
   updateLabel();
  }
  requestAnimationFrame(tick);
