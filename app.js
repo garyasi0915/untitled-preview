@@ -1,6 +1,6 @@
 import {studies} from './studies.js';
 import {projects} from './projects.js';
-import {SwipeMotion,tappedSleeve} from './swipe-motion.mjs?v=346596fa86';
+import {SwipeMotion,tappedSleeve,isSpineHold} from './swipe-motion.mjs?v=c3057ed76f';
 import {sleeve,copies,jackets,pinchAmount,finishPinch} from './rack.mjs?v=0ed533e271';
 import {wrap,introState,clamp} from './scene-math.mjs';
 import {selectionState} from './selection-motion.mjs';
@@ -43,7 +43,7 @@ $('#motion-toggle').addEventListener('click',()=>{playing=!playing;updateToggle(
 function updateHint() {
  const hint = $('#gesture-hint');
  hint.textContent = stage.hidden ? 'Choose a project' : mobile.matches ?
-  (expanded?'Swipe to browse · Pinch to close · Tap to open':'Slide to select · Tap to open · Spread for covers') :
+  (expanded?'Swipe to browse · Pinch to close · Tap to open':'Flick · Hold to select · Tap to open · Spread for covers') :
   (expanded?'Scroll to browse · Click to open':'Click a spine to open · Scroll to browse');
 }
 mobile.addEventListener('change', updateHint);
@@ -76,6 +76,17 @@ function separation(){
  return Math.hypot(a.x-b.x,a.y-b.y);
 }
 function point(e){return {x:e.clientX,y:e.clientY};}
+function checkHold(time){
+ if(!drag||drag.scrub||!isSpineHold(drag,time))return;
+ drag.scrub=true;
+ stop();
+ selected=hovered=drag.card;
+}
+function trackPress(e){
+ checkHold(eventTime(e));
+ if(Math.abs(e.clientX-drag.x)>(drag.spine?6:4))drag.moved=true;
+ if(Math.abs(e.clientY-drag.y)>9)drag.vertical=true;
+}
 stage.addEventListener('pointerdown',e=>{
  if(!$('#project-index').hidden){
   $('#project-index').hidden=true;$('#index-toggle').setAttribute('aria-expanded','false');return;
@@ -93,13 +104,11 @@ stage.addEventListener('pointerdown',e=>{
  finishIntro();
  const touchShelf=e.pointerType==='touch'&&!expanded;
  const card=scene?.pick(e.clientX,e.clientY,touchShelf),wasMoving=motion.active&&Math.abs(motion.velocity)>.15;
- // A finger on a closed spine browses the stationary row. Starting in the
- // space above or below the row still drags the shelf with momentum.
- const scrub=touchShelf&&card!=null;
  stop();
- hovered=(scrub||e.pointerType==='mouse')?card:null;
- drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:eventTime(e),moved:false,card,wasMoving,scrub};
- if(!scrub)motion.start(position,e.clientX,eventTime(e),scene?.pixelsPerCard(expanded)||52);
+ hovered=e.pointerType==='mouse'?card:null;
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:eventTime(e),moved:false,card,wasMoving,
+  spine:touchShelf&&card!=null,scrub:false};
+ motion.start(position,e.clientX,drag.t,scene?.pixelsPerCard(expanded)||52,touchShelf);
  stage.setPointerCapture(e.pointerId);
  if(card!=null)selected=card;
 });
@@ -112,8 +121,7 @@ stage.addEventListener('pointermove',e=>{
  }
  if(drag){
   if(e.pointerId!==drag.id)return;
-  if(Math.abs(e.clientX-drag.x)>4)drag.moved=true;
-  if(Math.abs(e.clientY-drag.y)>9)drag.vertical=true;
+  trackPress(e);
   if(drag.scrub){
    if(drag.moved){
     // Sample along the middle so drifting vertically near a curved edge
@@ -139,9 +147,9 @@ function release(e){
   pinch=null;return;
  }
  if(!drag||e.pointerId!==drag.id)return;
+ if(e.type==='pointerup')trackPress(e);
  const g=drag;
  drag=null;hovered=null;
- if(Math.abs(e.clientX-g.x)>4)g.moved=true;
  if(e.type!=='pointerup')stop();
  else if(g.moved&&!g.scrub){
   motion.release(eventTime(e),reduced.matches,e.clientX);position=motion.index;focus=position;
@@ -185,6 +193,7 @@ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
     openness+= (goal-openness)*(reduced.matches?1:1-Math.exp(-dt*8));
     if(Math.abs(goal-openness)<.001)openness=goal;
    }
+   checkHold(now);
    if(motion.down||motion.active){position=motion.tick(dt);focus=position;if(!motion.down)selected=wrap(Math.round(position),copies);}
    else if(Math.abs(focus-position)>.001)position+=(focus-position)*(1-Math.exp(-dt*7));
    else position=focus;
