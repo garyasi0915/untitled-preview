@@ -30,16 +30,35 @@ export class SwipeMotion {
     if(this.down&&Number.isFinite(finalX)&&Math.abs(finalX-this.lastX)>.5)this.move(finalX,time);
     this.down=false;
     // Narrow spines hit the old speed cap at only ~270 px/s. Map finger
-    // speed to a smooth range while retaining the same top speed and decay.
+    // speed to a smooth range while retaining the same top speed.
     if(reduced||time-this.lastMove>100)this.velocity=0;
     else if(this.foldedTouch)this.velocity=MAX_RELEASE_SPEED*Math.tanh(this.velocity*this.pixelsPerCard/900);
     else this.velocity=Math.max(-MAX_RELEASE_SPEED,Math.min(MAX_RELEASE_SPEED,this.velocity));
     this.target=Math.round(this.index);this.active=true;
     if(reduced){this.index=this.target;this.active=false;}
+    else if(this.foldedTouch && Math.abs(this.velocity)>=1){
+      // Stronger flicks lose less momentum. Choose the landing spine now
+      // so the last few pixels slow to rest without a separate snap back.
+      const strength=Math.abs(this.velocity)/MAX_RELEASE_SPEED;
+      const friction=COAST_FRICTION-.56*strength**1.5;
+      this.target=Math.round(this.index+this.velocity/friction);
+      // A quartic ease-out starts at release velocity when T = 4D / v.
+      const duration=4*(this.target-this.index)/this.velocity;
+      if(duration>0)this.glide={duration,elapsed:0,from:this.index,speed:this.velocity};
+    }
   }
-  stop(index=this.index){this.index=index;this.target=index;this.velocity=0;this.down=false;this.active=false;}
+  stop(index=this.index){this.glide=null;this.index=index;this.target=index;this.velocity=0;this.down=false;this.active=false;}
   tick(dt){
     if(this.down||!this.active)return this.index;
+    if(this.glide){
+      const g=this.glide;
+      g.elapsed+=dt;
+      const left=Math.max(0,1-g.elapsed/g.duration);
+      this.index=this.target+(g.from-this.target)*left**4;
+      this.velocity=g.speed*left**3;
+      if(Math.abs(this.target-this.index)<.002)this.stop(this.target);
+      return this.index;
+    }
     if(Math.abs(this.velocity)>.15){
       const decay=Math.exp(-COAST_FRICTION*dt);
       this.index+=this.velocity*(1-decay)/COAST_FRICTION;this.velocity*=decay;

@@ -1,6 +1,6 @@
 import {studies} from './studies.js';
 import {projects} from './projects.js';
-import {SwipeMotion,tappedSleeve,isSpineHold} from './swipe-motion.mjs?v=c3057ed76f';
+import {SwipeMotion,tappedSleeve,isSpineHold} from './swipe-motion.mjs?v=6eec8824f9';
 import {sleeve,copies,jackets,pinchAmount,finishPinch} from './rack.mjs?v=0ed533e271';
 import {wrap,introState,clamp} from './scene-math.mjs';
 import {selectionState} from './selection-motion.mjs';
