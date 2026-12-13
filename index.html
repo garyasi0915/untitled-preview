@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#030202"><meta name="description" content="Untitled. Independent design practice. Identities, art direction and digital experiences, in motion.">
+<title>Untitled® — Independent Design Practice</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button id="opening" aria-label="Skip introduction"><span class="wordmark">untitled.</span></button>
+<main id="gallery" aria-label="Untitled design portfolio">
+ <header class="topbar"><a class="wordmark" href="#" aria-label="Untitled home">untitled<span>®</span></a><span class="edition">Independent<br>Design Practice</span><nav><button id="studio-open">Studio</button><button id="contact-open">Get in touch <span>↗</span></button></nav></header>
+ <div id="stage" tabindex="0" role="region" aria-label="Interactive 3D project archive. Swipe or scroll to browse. Arrow keys select a project; Enter opens it."></div>
+ <div id="fallback" hidden></div>
+
+ <div class="rack-switch" role="group" aria-label="View collection">
+  <button id="spines" aria-pressed="true"><svg viewBox="0 0 26 20" aria-hidden="true"><path d="M2 2v16M6 2v16M10 2v16M14 2v16M18 2v16M22 2v16"/></svg>Spines</button>
+  <button id="covers" aria-pressed="false"><svg viewBox="0 0 26 20" aria-hidden="true"><path d="M1 4v12M5 2v16l5-2V4L5 2m19 2v12M20 2v16l-5-2V4l5-2"/></svg>Covers</button>
+ </div>
+ <aside class="archive-menu"><button id="index-toggle" aria-expanded="false" aria-controls="project-index">Index <sup>10</sup> <span>+</span></button><div id="project-index" hidden></div></aside>
+ <footer><p id="gesture-hint">Scroll to explore · Click to open</p><div class="controls"><button id="previous" aria-label="Previous project">←</button><button id="next" aria-label="Next project">→</button><span></span><button id="replay" aria-label="Replay the opening animation">↻ Replay</button><button id="motion-toggle" aria-label="Pause animation" aria-pressed="false">Ⅱ</button></div></footer>
+</main>
+<dialog id="project-dialog" aria-label="Project gallery">
+ <header class="reader-bar">
+  <span class="wordmark">untitled<span>®</span></span>
+  <div class="reader-position"><span id="detail-count"></span><span id="detail-name"></span></div>
+  <nav aria-label="Project navigation">
+   <button id="detail-previous" aria-label="Previous project">Previous</button>
+   <button id="detail-next" aria-label="Next project">Next</button>
+   <button class="close" aria-label="Close project" autofocus>Close <span aria-hidden="true">×</span></button>
+  </nav>
+ </header>
+ <div id="project-feed"></div>
+</dialog>
+<template id="project-template">
+ <article class="project-detail">
+  <div class="release">
+   <div class="jacket"><div class="vinyl" aria-hidden="true"></div><img alt=""></div>
+  <div class="detail-copy">
+   <nav class="sections" aria-label="Project sections">
+    <button aria-controls="overview" aria-pressed="true">Overview</button>
+    <button aria-controls="artwork" aria-pressed="false">Artwork</button>
+    <button aria-controls="notes" aria-pressed="false">Notes</button>
+   </nav>
+   <div class="panels">
+    <div id="overview">
+     <h2></h2>
+     <div class="disciplines"></div>
+     <p></p>
+    </div>
+    <div id="artwork" hidden>
+     <button class="art-preview"><img alt="">View full artwork</button>
+    </div>
+    <div id="notes" hidden>
+     <h3></h3>
+     <p></p>
+    </div>
+   </div>
+  </div>
+  </div>
+  <picture class="artwork-wrap"><img alt="" decoding="async"></picture>
+  <div class="case-study">
+   <div class="case-pair">
+    <div class="case-statement"><span></span><strong></strong></div>
+    <div class="case-detail"><img loading="lazy" alt=""></div>
+   </div>
+   <div class="case-caption">
+    <h3></h3>
+    <p></p>
+   </div>
+   <div class="case-print">
+    <div class="case-proof">
+     <img loading="lazy" alt="">
+     <div class="case-reverse" aria-hidden="true"><strong></strong><span></span></div>
+    </div>
+   </div>
+   <button class="case-top">Back to top</button>
+  </div>
+ </article>
+</template>
+<dialog id="studio-dialog" class="text-dialog" aria-labelledby="studio-title"><button class="close" aria-label="Close studio">×</button><p class="eyebrow">THE STUDIO</p><h2 id="studio-title">Ideas without<br>a label.</h2><p>Untitled is an independent design practice exploring the space between clear thinking and unexpected expression. We give ideas a form, a voice, and a world to live in.</p><div class="services"><span>Brand strategy &amp; identity</span><span>Art direction &amp; image making</span><span>Editorial &amp; print</span><span>Digital experiences</span></div></dialog>
+<dialog id="contact-dialog" class="text-dialog" aria-labelledby="contact-title"><button class="close" aria-label="Close enquiry">×</button><p class="eyebrow">A NEW BEGINNING</p><h2 id="contact-title">What do you<br>have in mind?</h2><form id="brief-form"><label>Your name<input name="name" required autocomplete="name" placeholder="How should we call you?"></label><label>Email address<input name="email" type="email" required autocomplete="email" placeholder="you@studio.com"></label><label>A little about your project<textarea name="brief" required rows="3" placeholder="The idea, the ambition, the starting point…"></textarea></label><button class="submit" type="submit">Save project brief <span>↓</span></button><p class="fine-print">This downloads your brief. No message is sent until the studio contact is connected.</p><p id="form-status" role="status"></p></form></dialog>
+<script type="module" src="app.js"></script>
+</body></html>
